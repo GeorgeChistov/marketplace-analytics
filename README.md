@@ -6,7 +6,9 @@
 
 ## Как открыть
 
-Скачайте папку и дважды щёлкните `index.html`. Устанавливать ничего не нужно, подойдёт свежий Chrome, Edge, Safari или Firefox.
+По ссылке: **[georgechistov.github.io/marketplace-analytics/](https://georgechistov.github.io/marketplace-analytics/)**
+
+На своём компьютере: скачайте папку и дважды щёлкните `index.html`. Устанавливать ничего не нужно, подойдёт свежий Chrome, Edge, Safari или Firefox.
 
 ## Что проверить за три минуты
 

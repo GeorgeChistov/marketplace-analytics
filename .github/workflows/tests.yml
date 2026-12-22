@@ -1,0 +1,12 @@
+# При каждом изменении кода запускает автотесты расчётов
+name: Проверка расчётов
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tests/run.js

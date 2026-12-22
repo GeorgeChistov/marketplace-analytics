@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Архитектура и база данных</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%232b1150'/%3E%3Ccircle cx='24' cy='25' r='17' fill='%23c73f63'/%3E%3Ccircle cx='24' cy='25' r='12' fill='%23ff9f4f'/%3E%3Ccircle cx='24' cy='25' r='7' fill='%23ffe9ae'/%3E%3Cpath d='M0 30c9-6 17-2 24 0s11 1 16-2v12H0z' fill='%2312403a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/onest.css">
+  <link rel="stylesheet" href="app/styles.css">
+</head>
+<body class="doc-page">
+  <header class="top wrap">
+    <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#2b1150"/><circle cx="24" cy="25" r="17" fill="#c73f63"/><circle cx="24" cy="25" r="12" fill="#ff9f4f"/><circle cx="24" cy="25" r="7" fill="#ffe9ae"/><path d="M0 30c9-6 17-2 24 0s11 1 16-2v12H0z" fill="#12403a"/></svg>Аналитика магазина</a>
+    <nav aria-label="Разделы">
+      <a href="index.html">Показатели</a>
+      <a href="architecture.html" aria-current="page">Архитектура</a>
+      <a href="answers.html">Ответы</a>
+    </nav>
+  </header>
+
+  <main class="wrap doc">
+    <div class="doc-hero">
+    <h1>Архитектура и база данных</h1>
+    <p class="lead">Как данные попадают в систему, где хранятся и как превращаются в цифры на экране.</p>
+    </div>
+    <div class="doc-body">
+
+    <h2>Общая схема</h2>
+    <div class="layers">
+      <div class="layer">
+        <h3>Источники</h3>
+        <div class="box-list"><span class="box now">Ozon</span><span class="box now">Wildberries</span><span class="box now">Закупки</span><span class="box next">Банк</span></div>
+      </div>
+      <p class="flow-note">Загрузчик и переводчик для каждой площадки: на выходе одинаковая запись о продаже</p>
+      <div class="layer">
+        <h3>Исходные ответы</h3>
+        <div class="box-list"><span class="box now">Хранятся целиком, как пришли</span><span class="box now">Журнал загрузок</span></div>
+      </div>
+      <p class="flow-note">Поиск товара по номеру площадки, защита от дублей, обновление изменённых операций</p>
+      <div class="layer core">
+        <h3>Ядро: факты</h3>
+        <div class="box-list"><span class="box now">Товары</span><span class="box now">Поступления</span><span class="box now">Продажи</span><span class="box now">Расходы</span><span class="box next">Возвраты</span><span class="box next">Выплаты</span></div>
+      </div>
+      <p class="flow-note">Пересчёт только тех товаров, по которым что-то изменилось</p>
+      <div class="layer">
+        <h3>Расчёты</h3>
+        <div class="box-list"><span class="box now">Списание по FIFO</span><span class="box now">Экономика продажи</span><span class="box now">Сверка склада</span></div>
+      </div>
+      <p class="flow-note">Общие отчёты на SQL: все модули берут цифры из одного места</p>
+      <div class="layer">
+        <h3>Модули</h3>
+        <div class="box-list"><span class="box now">Экран владельца</span><span class="box next">Закупки</span><span class="box next">Сверка выплат</span><span class="box next">ИИ-помощник</span></div>
+      </div>
+      <p class="marks"><span class="box now">Работает в прототипе</span> <span class="box next">Следующий этап</span></p>
+    </div>
+
+    <h2>Путь одной продажи</h2>
+    <p>Пример из тестовых данных: 5 декабря на Ozon продали 2 штуки Товара А.</p>
+    <ol>
+      <li>Ozon присылает продажу со своим номером операции и своим номером товара. Ответ сохраняется как есть.</li>
+      <li>По таблице соответствий номер <code>148820011</code> превращается в «Товар А».</li>
+      <li>Продажа записывается. Если такая операция уже была, она не задваивается, а обновляется, когда площадка прислала по ней новые данные.</li>
+      <li>FIFO списывает 1 штуку из партии от 1 декабря по 800 ₽ и 1 штуку из партии от 3 декабря по 1 000 ₽. Себестоимость 1 800 ₽.</li>
+      <li>К продаже привязаны расходы: комиссия 300 ₽, логистика 100 ₽, реклама 150 ₽.</li>
+      <li>Прибыль: 3 000 − 1 800 − 550 = 650 ₽. На экране можно открыть каждое слагаемое.</li>
+    </ol>
+
+    <h2>Структура базы</h2>
+    <p>Факты хранятся отдельно от расчёта. Таблицу списаний можно стереть и посчитать заново, поступления и продажи при этом не пострадают.</p>
+    <div class="scroll er-box">
+<svg class="er" viewBox="0 0 1036 688" role="img" aria-label="Схема связей между таблицами базы">
+<path class="link" d="M304 38 L368 38"/>
+<path class="link" d="M668 38 L732 38"/>
+<path class="link" d="M154 108 L154 189"/>
+<path class="link" d="M882 108 L882 189"/>
+<path class="link" d="M518 335 L518 395"/>
+<path class="link" d="M882 335 L882 395"/>
+<path class="link" d="M518 520 L518 580"/>
+<path class="link" d="M264 108 L264 159 L408 159 L408 189"/>
+<path class="link" d="M772 108 L772 159 L628 159 L628 189"/>
+<path class="link" d="M408 335 L408 365 L264 365 L264 395"/>
+<path class="link" d="M628 335 L628 365 L772 365 L772 395"/>
+<g class="t ref"><rect x="4" y="4" width="300" height="104" rx="10"/><text class="n" x="18" y="26">Площадки</text><text class="c" x="18" y="44">marketplaces</text>
+<text x="18" y="70">id: ozon, wb</text>
+<text x="18" y="91">name: название</text>
+</g>
+<g class="t ref"><rect x="368" y="4" width="300" height="125" rx="10"/><text class="n" x="382" y="26">Номера товара на площадках</text><text class="c" x="382" y="44">marketplace_products</text>
+<text x="382" y="70">external_id: sku или nmId</text>
+<text x="382" y="91">marketplace_id → площадка</text>
+<text x="382" y="112">product_id → товар</text>
+</g>
+<g class="t ref"><rect x="732" y="4" width="300" height="104" rx="10"/><text class="n" x="746" y="26">Товары</text><text class="c" x="746" y="44">products</text>
+<text x="746" y="70">id</text>
+<text x="746" y="91">name: название</text>
+</g>
+<g class="t next"><rect x="4" y="189" width="300" height="125" rx="10"/><text class="n" x="18" y="211">Выплаты площадок</text><text class="c" x="18" y="229">payouts</text>
+<text x="18" y="255">period_from, period_to</text>
+<text x="18" y="276">amount: сумма</text>
+<text x="18" y="297">marketplace_id → площадка</text>
+</g>
+<g class="t fact"><rect x="368" y="189" width="300" height="146" rx="10"/><text class="n" x="382" y="211">Продажи</text><text class="c" x="382" y="229">sales</text>
+<text x="382" y="255">sold_on: дата</text>
+<text x="382" y="276">qty, unit_price: цена</text>
+<text x="382" y="297">external_id: номер операции</text>
+<text x="382" y="318">product_id, marketplace_id</text>
+</g>
+<g class="t fact"><rect x="732" y="189" width="300" height="146" rx="10"/><text class="n" x="746" y="211">Поступления (партии)</text><text class="c" x="746" y="229">receipts</text>
+<text x="746" y="255">received_on: дата</text>
+<text x="746" y="276">qty: количество</text>
+<text x="746" y="297">unit_cost: цена закупки</text>
+<text x="746" y="318">product_id → товар</text>
+</g>
+<g class="t next"><rect x="4" y="395" width="300" height="125" rx="10"/><text class="n" x="18" y="417">Возвраты</text><text class="c" x="18" y="435">returns</text>
+<text x="18" y="461">returned_on, qty</text>
+<text x="18" y="482">refund: сумма возврата</text>
+<text x="18" y="503">sale_id → продажа</text>
+</g>
+<g class="t fact"><rect x="368" y="395" width="300" height="125" rx="10"/><text class="n" x="382" y="417">Расходы продажи</text><text class="c" x="382" y="435">expenses</text>
+<text x="382" y="461">amount: сумма</text>
+<text x="382" y="482">kind_id → вид расхода</text>
+<text x="382" y="503">sale_id → продажа</text>
+</g>
+<g class="t calc"><rect x="732" y="395" width="300" height="125" rx="10"/><text class="n" x="746" y="417">Списание по FIFO</text><text class="c" x="746" y="435">cost_allocations</text>
+<text x="746" y="461">qty, unit_cost</text>
+<text x="746" y="482">sale_id → продажа</text>
+<text x="746" y="503">receipt_id → партия</text>
+</g>
+<g class="t log"><rect x="4" y="580" width="300" height="104" rx="10"/><text class="n" x="18" y="602">Журнал загрузок</text><text class="c" x="18" y="620">sync_runs</text>
+<text x="18" y="646">source, период, статус</text>
+<text x="18" y="667">получено, новых, изменено</text>
+</g>
+<g class="t ref"><rect x="368" y="580" width="300" height="104" rx="10"/><text class="n" x="382" y="602">Виды расходов</text><text class="c" x="382" y="620">expense_kinds</text>
+<text x="382" y="646">commission, logistics, ads</text>
+<text x="382" y="667">новый вид = новая строка</text>
+</g>
+<g class="t log"><rect x="732" y="580" width="300" height="104" rx="10"/><text class="n" x="746" y="602">Исходные ответы площадок</text><text class="c" x="746" y="620">raw_documents</text>
+<text x="746" y="646">payload: ответ целиком</text>
+<text x="746" y="667">problem: почему не принят</text>
+</g>
+<text class="m" x="310" y="31">1</text>
+<text class="m" x="352" y="31">N</text>
+<text class="m" x="674" y="31">N</text>
+<text class="m" x="716" y="31">1</text>
+<text class="m" x="164" y="124">1</text>
+<text class="m" x="164" y="182">N</text>
+<text class="m" x="892" y="124">1</text>
+<text class="m" x="892" y="182">N</text>
+<text class="m" x="528" y="351">1</text>
+<text class="m" x="528" y="388">N</text>
+<text class="m" x="892" y="351">1</text>
+<text class="m" x="892" y="388">N</text>
+<text class="m" x="528" y="536">N</text>
+<text class="m" x="528" y="573">1</text>
+<text class="m" x="272" y="124">1</text>
+<text class="m" x="416" y="182">N</text>
+<text class="m" x="780" y="124">1</text>
+<text class="m" x="636" y="182">N</text>
+<text class="m" x="416" y="351">1</text>
+<text class="m" x="272" y="388">N</text>
+<text class="m" x="636" y="351">1</text>
+<text class="m" x="780" y="388">N</text>
+</svg>
+    </div>
+    <p class="er-legend"><span class="ref">Справочники</span><span class="fact">Факты</span><span class="calc">Расчёт</span><span class="log">Загрузка</span><span class="next">Следующий этап: таблицы уже созданы, расчёт по ним впереди</span></p>
+    <p class="hint">Цифры 1 и N на линиях: у одной записи может быть много связанных. Например, у одного товара много поступлений.</p>
+    <details>
+      <summary>SQL-описание всех таблиц: по нему прототип создаёт свою базу</summary>
+      <pre id="schema"></pre>
+    </details>
+
+    <h2>Интеграция с Ozon и Wildberries</h2>
+    <p>У каждой площадки свой загрузчик и свой переводчик. Загрузчик знает адреса, ключи и ограничения площадки. Переводчик превращает её ответ в одинаковую запись о продаже, в прототипе это файл <code>app/connectors.js</code>.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th></th><th>Ozon</th><th>Wildberries</th></tr></thead>
+      <tbody>
+        <tr><td>Начисления и расходы</td><td><code>/v1/finance/accrual/postings</code>, <code>/v1/finance/accrual/by-day</code></td><td><code>POST /api/finance/v1/sales-reports/detailed</code></td></tr>
+        <tr><td>Номер товара</td><td><code>sku</code></td><td><code>nmId</code></td></tr>
+        <tr><td>Номер операции</td><td><code>posting_number</code> вместе с <code>sku</code>: в одном отправлении бывает несколько товаров</td><td><code>srid</code></td></tr>
+        <tr><td>Особенность</td><td>С сентября 2026 года новая структура ответа</td><td>Чтение страницами по <code>rrdId</code>, не чаще одного запроса в минуту</td></tr>
+        <tr><td>Больше не работает</td><td><code>/v3/finance/transaction/list</code>, с 8 сентября 2026</td><td><code>/api/v5/supplier/reportDetailByPeriod</code>, с 15 июля 2026</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="hint">Адреса проверены в декабре 2026 года по открытым источникам: <a href="https://selsup.ru/blog/ozon-api-finance-2026/">разбор изменений Ozon</a> и <a href="https://salacoste.github.io/daytona-wildberries-typescript-sdk/modules/finances.html">описание методов Wildberries</a>. Перед подключением их нужно сверить с документацией в кабинетах площадок.</p>
+    <h3>Порядок загрузки</h3>
+    <ol>
+      <li>Раз в час читаются свежие операции, ночью повторно последние 60 дней: площадки меняют данные задним числом.</li>
+      <li>Ответ сохраняется целиком и только потом раскладывается по таблицам. Любую цифру можно проверить по источнику.</li>
+      <li>Операция с неизвестным номером товара или с ошибкой не теряется и не мешает остальным: она остаётся в базе с причиной, а сводка о ней предупреждает.</li>
+      <li>Себестоимость пересчитывается только у товаров, по которым что-то изменилось.</li>
+    </ol>
+
+    <h2>Как добавлять новые модули</h2>
+    <p>Правило одно: модуль читает общие таблицы и отчёты, а пишет только в свои. Ядро при этом не переделывается.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Что добавляем</th><th>Что берёт из ядра</th><th>Что появляется нового</th></tr></thead>
+      <tbody>
+        <tr><td>Новая площадка</td><td>Товары</td><td>Строка в справочнике и один переводчик</td></tr>
+        <tr><td>Новый вид расхода по продаже: эквайринг, упаковка</td><td>Продажи</td><td>Строка в <code>expense_kinds</code></td></tr>
+        <tr><td>Хранение, штрафы, рекламные кампании</td><td>Товары и площадки</td><td>Своя таблица и правило, как делить сумму между товарами</td></tr>
+        <tr><td>Закупки</td><td>Остатки и скорость продаж</td><td>Заказы поставщикам и сроки доставки</td></tr>
+        <tr><td>Сверка выплат</td><td>Продажи и расходы</td><td>Загрузка выплат, таблица для них уже есть</td></tr>
+        <tr><td>ИИ-помощник</td><td>Готовые отчёты, только чтение</td><td>История вопросов и ответов</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2>Почему так</h2>
+    <ul class="reasons">
+      <li><b>Одна программа с чёткими модулями, а не набор отдельных сервисов.</b> У компании один разработчик, и одну программу проще обновлять и проверять. Границы модулей позволят вынести любой из них позже.</li>
+      <li><b>Деньги хранятся целым числом копеек.</b> Дробные числа дают ошибки округления, в финансах это недопустимо.</li>
+      <li><b>FIFO считается по всей истории, период выбирается потом.</b> Иначе продажа 6 декабря получила бы чужую партию по 800 ₽ вместо своей по 1 000 ₽.</li>
+      <li><b>Продажа без прихода принимается.</b> На площадке она уже случилась. Система записывает её и помечает прибыль как предварительную.</li>
+      <li><b>Правка человека не стирается.</b> Повторная загрузка меняет продажу, только если площадка прислала по ней новые данные.</li>
+      <li><b>Прототип работает на SQLite прямо в браузере.</b> Его можно открыть по ссылке и ничего не устанавливать. Для постоянной работы те же таблицы переезжают в PostgreSQL на сервер, а отчёты отдаёт программа на Python.</li>
+    </ul>
+    </div>
+  </main>
+  <script src="app/schema.js"></script>
+  <script>document.getElementById('schema').textContent = SCHEMA_SQL.trim();</script>
+</body>
+</html>
